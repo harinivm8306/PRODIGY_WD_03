@@ -1,48 +1,70 @@
-let startTime = 0;
-let elapsedTime = 0;
-let intervalId;
-let running = false;
+const board = document.getElementById("board");
+const cells = document.querySelectorAll(".cell");
+const gameStatus = document.getElementById("gameStatus");
+const resetBtn = document.getElementById("resetBtn");
 
-const timerDisplay = document.getElementById("timer");
-const lapsList = document.getElementById("lapsList");
+let currentPlayer = "X";
+let gameState = ["", "", "", "", "", "", "", "", ""];
+let gameActive = true;
 
-function updateTimer() {
-    const currentTime = Date.now();
-    elapsedTime = currentTime - startTime;
+const winningCombinations = [
+    [0,1,2], [3,4,5], [6,7,8], // rows
+    [0,3,6], [1,4,7], [2,5,8], // columns
+    [0,4,8], [2,4,6]           // diagonals
+];
 
-    const totalSeconds = Math.floor(elapsedTime / 1000);
-    const hrs = String(Math.floor(totalSeconds / 3600)).padStart(2, '0');
-    const mins = String(Math.floor((totalSeconds % 3600) / 60)).padStart(2, '0');
-    const secs = String(totalSeconds % 60).padStart(2, '0');
+function handleCellClick(e) {
+    const index = e.target.getAttribute("data-index");
 
-    timerDisplay.textContent = `${hrs}:${mins}:${secs}`;
+    if (gameState[index] !== "" || !gameActive) return;
+
+    gameState[index] = currentPlayer;
+    e.target.textContent = currentPlayer;
+
+    checkResult();
 }
 
-document.getElementById("startBtn").addEventListener("click", () => {
-    if (!running) {
-        running = true;
-        startTime = Date.now() - elapsedTime;
-        intervalId = setInterval(updateTimer, 1000);
+function checkResult() {
+    let winner = null;
+    for (let combo of winningCombinations) {
+        const [a, b, c] = combo;
+        if (gameState[a] && gameState[a] === gameState[b] && gameState[a] === gameState[c]) {
+            winner = currentPlayer;
+            highlightWinner(combo);
+            break;
+        }
     }
-});
 
-document.getElementById("pauseBtn").addEventListener("click", () => {
-    running = false;
-    clearInterval(intervalId);
-});
+    if (winner) {
+        gameStatus.textContent = `Player ${winner} Wins!`;
+        gameActive = false;
+        return;
+    }
 
-document.getElementById("resetBtn").addEventListener("click", () => {
-    running = false;
-    clearInterval(intervalId);
-    elapsedTime = 0;
-    timerDisplay.textContent = "00:00:00";
-    lapsList.innerHTML = "";
-});
+    if (!gameState.includes("")) {
+        gameStatus.textContent = "It's a Draw!";
+        gameActive = false;
+        return;
+    }
 
-document.getElementById("lapBtn").addEventListener("click", () => {
-    if (!running) return;
+    currentPlayer = currentPlayer === "X" ? "O" : "X";
+    gameStatus.textContent = `Player ${currentPlayer}'s Turn`;
+}
 
-    const lapItem = document.createElement("li");
-    lapItem.textContent = timerDisplay.textContent;
-    lapsList.appendChild(lapItem);
-});
+function highlightWinner(combo) {
+    combo.forEach(i => cells[i].style.background = "linear-gradient(135deg, #ff5f6d, #ffc371)");
+}
+
+function resetGame() {
+    gameState = ["", "", "", "", "", "", "", "", ""];
+    gameActive = true;
+    currentPlayer = "X";
+    cells.forEach(cell => {
+        cell.textContent = "";
+        cell.style.background = "radial-gradient(circle at top left, #3a74ff, #6fa1ff)";
+    });
+    gameStatus.textContent = `Player ${currentPlayer}'s Turn`;
+}
+
+cells.forEach(cell => cell.addEventListener("click", handleCellClick));
+resetBtn.addEventListener("click", resetGame);
